@@ -18,6 +18,12 @@ const DATA_DIR: &str = "TERMISMUS";
 const LEGACY_DATA_DIR: &str = "MKTRVault";
 
 pub fn vault_dir() -> PathBuf {
+    if let Some(root) = crate::paths::data_root() {
+        // mobile: app-private dir is already ours, no legacy migration
+        let p = root.join(DATA_DIR);
+        let _ = fs::create_dir_all(&p);
+        return p;
+    }
     let base = PathBuf::from(std::env::var("APPDATA").unwrap_or_else(|_| ".".into()));
     let p = base.join(DATA_DIR);
     if !p.exists() {

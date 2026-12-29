@@ -1,0 +1,13 @@
+[package]
+name = "tauri-plugin-biometric-vault"
+version = "0.1.0"
+edition = "2021"
+description = "Unlock the TERMISMUS vault with a biometric-bound Android Keystore key"
+links = "tauri-plugin-biometric-vault"
+publish = false
+
+[dependencies]
+tauri = { version = "2", default-features = false }
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }

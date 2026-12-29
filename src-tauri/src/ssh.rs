@@ -220,6 +220,8 @@ pub struct SshSession {
     pub input_tx: mpsc::UnboundedSender<Vec<u8>>,
     pub resize_tx: mpsc::UnboundedSender<(u32, u32)>,
     pub alive: Arc<AtomicBool>,
+    /// shared so extra channels (history) can be opened on the same login
+    pub(crate) conn: Arc<SshConn>,
 }
 
 pub type SshSessions = Arc<Mutex<HashMap<String, SshSession>>>;
@@ -229,10 +231,7 @@ pub fn new_sessions() -> SshSessions {
 }
 
 fn home_dir_env() -> Option<String> {
-    std::env::var("USERPROFILE")
-        .ok()
-        .filter(|s| !s.is_empty())
-        .or_else(|| std::env::var("HOME").ok().filter(|s| !s.is_empty()))
+    crate::paths::home_dir()
 }
 
 fn resolve_identity_path(raw: &str) -> Option<String> {
@@ -261,12 +260,11 @@ pub(crate) struct SshConn {
 }
 
 impl SshConn {
-    pub async fn close(self) {
+    pub async fn close(&self) {
         let _ = self
             .handle
             .disconnect(russh::Disconnect::ByApplication, "", "en")
             .await;
-        drop(self._proxy);
     }
 }
 
@@ -501,7 +499,7 @@ pub async fn ssh_open(
     rows: u32,
     cols: u32,
 ) -> Result<(), String> {
-    let conn = connect_and_auth(&host).await?;
+    let conn = Arc::new(connect_and_auth(&host).await?);
 
     let setup = async {
         let channel = conn
@@ -540,6 +538,7 @@ pub async fn ssh_open(
                 input_tx,
                 resize_tx,
                 alive: alive.clone(),
+                conn: conn.clone(),
             },
         );
     }

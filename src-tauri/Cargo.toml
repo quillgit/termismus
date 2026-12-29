@@ -1,8 +1,12 @@
 [package]
 name = "termismus"
-version = "1.1.0"
+version = "1.2.0"
 description = "TERMISMUS - encrypted SSH vault with native terminals & cloud sync"
 edition = "2021"
+
+[lib]
+name = "termismus_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -11,16 +15,11 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+tauri-plugin-biometric-vault = { path = "plugins/biometric-vault" }
 aes-gcm = "0.10"
 argon2 = "0.5"
 rand = "0.8"
 base64 = "0.22"
-rfd = "0.15"
-arboard = { version = "3", default-features = false }
-
-# local terminal (ConPTY on Windows)
-portable-pty = "0.8"
-
 # native SSH — no ssh.exe dependency
 russh = "0.46"
 russh-keys = "0.46"
@@ -33,10 +32,11 @@ tokio = { version = "1", features = ["full"] }
 # cloud sync client
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 
-# NOTE: mobile targets (android/iOS) are not supported yet: portable-pty (ConPTY) and the local file browser are desktop-only.
-
+# desktop-only: native dialogs, clipboard, local terminal (ConPTY on Windows)
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
-# only one running app; a second launch focuses the existing window
+rfd = "0.15"
+arboard = { version = "3", default-features = false }
+portable-pty = "0.8"
 tauri-plugin-single-instance = "2"
 
 [profile.release]

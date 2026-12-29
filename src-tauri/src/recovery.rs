@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use crate::models::{new_id, Host};
 
 pub fn ssh_dir() -> PathBuf {
-    let base = std::env::var("USERPROFILE").unwrap_or_else(|_| ".".into());
+    let base = crate::paths::home_dir().unwrap_or_else(|| ".".into());
     PathBuf::from(base).join(".ssh")
 }
 

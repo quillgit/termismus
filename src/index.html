@@ -164,6 +164,10 @@ input,textarea{font-family:inherit}
 .term-label .tl-close{border:none;background:none;color:var(--muted);font-size:12px;padding:0 3px;border-radius:3px;flex:none}
 .term-label .tl-close:hover{color:var(--danger)}
 .termhost{flex:1;min-height:0;overflow:hidden;padding:4px 6px}
+.sug-ghost{position:absolute;z-index:6;overflow:hidden;white-space:pre;pointer-events:none;color:#6b7688}
+.sug-chips{position:absolute;left:0;right:0;z-index:6;display:flex;gap:6px;padding:4px 6px;overflow-x:auto;background:var(--panel);border-top:1px solid var(--line)}
+.sug-chips::-webkit-scrollbar{height:0}
+.sug-chips button{flex:none;max-width:80%;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:17px;background:var(--panel2);color:var(--txt);font:12.5px Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* ── Grid mode ── */
 .pane.term.grid-item{
@@ -217,6 +221,27 @@ input,textarea{font-family:inherit}
 .hca.sftp:hover{border-color:var(--orange);color:var(--orange);background:rgba(208,142,48,.08)}
 .hca.edit:hover{border-color:var(--accent);color:var(--accent);background:rgba(79,142,247,.08)}
 .no-hosts{color:var(--muted);text-align:center;padding:60px 20px}
+.hc-tn{display:inline-block;margin-left:6px;padding:0 6px;border-radius:8px;font-size:11px;font-weight:600;color:var(--ok);background:rgba(34,192,104,.12);vertical-align:middle}
+.tn-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);margin-bottom:6px;font-size:12px}
+.tn-row .tn-d{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:Consolas,monospace}
+.tn-row .tn-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.tn-row.on .tn-dot{background:var(--ok)}
+.tn-row button{padding:3px 9px;border-radius:6px;border:1px solid var(--line);background:var(--chip);color:var(--muted);cursor:pointer;font-size:12px}
+.tn-row button:hover{border-color:var(--accent);color:var(--txt)}
+.tn-add{display:grid;grid-template-columns:90px 70px 1fr 70px auto;gap:6px;margin-top:8px}
+.tn-add input,.tn-add select{min-width:0;padding:6px 8px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;color:var(--txt);font-size:12px;outline:none}
+.tn-add input:focus,.tn-add select:focus{border-color:var(--accent)}
+.tn-err{color:var(--danger);font-size:12px;margin-top:4px}
+.sn-list{max-height:280px;overflow-y:auto;margin-bottom:14px}
+.sn-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);margin-bottom:6px}
+.sn-main{flex:1;min-width:0}
+.sn-name{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sn-cmd{color:var(--muted);font-size:12px;font-family:Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sn-row button{padding:4px 9px;border-radius:6px;border:1px solid var(--line);background:var(--chip);color:var(--muted);cursor:pointer;font-size:12px;flex:none}
+.sn-row button:hover{border-color:var(--accent);color:var(--txt)}
+.sn-row button.run:hover{border-color:var(--ok);color:var(--ok)}
+#snCmd{width:100%;min-height:64px;padding:9px 11px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;color:var(--txt);font-family:Consolas,monospace;font-size:13px;outline:none;resize:vertical;box-sizing:border-box}
+#snCmd:focus{border-color:var(--accent)}
 
 /* ── Side panel ── */
 .sp-bg{position:fixed;inset:0;background:rgba(0,0,0,.38);z-index:499;opacity:0;pointer-events:none;transition:opacity .2s}
@@ -346,8 +371,11 @@ input,textarea{font-family:inherit}
 .keybar button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .keybar button:active{background:var(--accent2)}
 
+body.phone-os #btnLocalTerm,body.phone-os .tab-new .more{display:none!important}
+
 /* ── Mobile responsive ── */
-@media(max-width:700px){
+/* second query: a phone held sideways (keep in sync with MQ_MOBILE) */
+@media(max-width:700px),(max-height:500px) and (pointer:coarse){
   :root{--tb-h:40px;--bar-h:58px;--tab-h:42px}
   html,body{overscroll-behavior:none}
   #titlebar{padding-top:env(safe-area-inset-top);height:calc(var(--tb-h) + env(safe-area-inset-top))}
@@ -378,6 +406,9 @@ input,textarea{font-family:inherit}
     bottom:calc(var(--bar-h) + env(safe-area-inset-bottom));
   }
   body.has-keybar #app{bottom:calc(var(--bar-h) + 46px + env(safe-area-inset-bottom))}
+  /* soft keyboard open: sit directly on top of it */
+  body.kb-open .keybar,body.kb-open #app,body.kb-open .sidepanel{bottom:var(--kb)}
+  body.kb-open.has-keybar #app{bottom:calc(var(--kb) + 46px)}
   #lock{padding:calc(var(--tb-h) + env(safe-area-inset-top)) 16px calc(var(--bar-h) + env(safe-area-inset-bottom));align-items:flex-start;overflow-y:auto}
   .lockcard{width:100%;max-width:420px;margin:auto;padding:24px 20px}
   body.locked #toolbar{display:none}
@@ -390,7 +421,7 @@ input,textarea{font-family:inherit}
   .tab-new button.more{padding:0 12px}
 
   /* inputs: 16px stops iOS zoom, 44px touch height */
-  .f input,.g input,.g textarea,.cards-search,.ln-input,.sftp-hdr input{font-size:16px}
+  #snCmd,.f input,.g input,.g textarea,.cards-search,.ln-input,.sftp-hdr input{font-size:16px}
   .f input,.g input,.cards-search{min-height:46px}
   .btn{min-height:46px;font-size:14px}
   .mini{min-height:46px;padding:0 14px}
@@ -410,7 +441,7 @@ input,textarea{font-family:inherit}
   .hca{min-height:44px;font-size:14px;border-radius:9px;text-align:center}
 
   /* side panel -> full-screen sheet */
-  .sidepanel{width:100%;max-width:100%;border-left:none;padding-top:env(safe-area-inset-top)}
+  .sidepanel{width:100%;max-width:100%;border-left:none;padding-top:env(safe-area-inset-top);z-index:1100}
   .sp-body{padding:14px 16px}
   .sp-foot{padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr 1fr}
   .sp-close{padding:10px 14px;font-size:20px}
@@ -446,6 +477,17 @@ input,textarea{font-family:inherit}
 
   .toast{bottom:calc(var(--bar-h) + 16px + env(safe-area-inset-bottom))}
   #tip{display:none}
+}
+/* phone held sideways: stay clear of the side navigation bar and the notch */
+@media(max-height:500px) and (pointer:coarse){
+  :root{--bar-h:48px;--tab-h:36px}
+  #titlebar,#toolbar,#lock,.keybar,.sidepanel,.lnbg,.modal-bg,.more-sheet{
+    padding-left:max(6px,env(safe-area-inset-left));padding-right:max(6px,env(safe-area-inset-right))}
+  #app{left:env(safe-area-inset-left);right:env(safe-area-inset-right)}
+  .g2{grid-template-columns:1fr 1fr}
+  /* little height is left above the keyboard: give it to the terminal */
+  body.kb-open.has-keybar #titlebar{display:none}
+  body.kb-open.has-keybar #app{top:env(safe-area-inset-top)}
 }
 @media(hover:none){
   #tip{display:none}
@@ -510,6 +552,10 @@ input,textarea{font-family:inherit}
     <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5a1 1 0 0 1 1 1v4.5h4.5a1 1 0 1 1 0 2H9v4.5a1 1 0 1 1-2 0V9H2.5a1 1 0 1 1 0-2H7V2.5a1 1 0 0 1 1-1z"/></svg>
   <span class="lbl">Baru</span></button>
 
+  <button class="ibtn" id="btnSnip" data-tip="Snippets">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"/></svg>
+  <span class="lbl">Snippet</span></button>
+
   <button class="ibtn" id="btnImport" data-tip="Import SSH Recovery">
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 2v8m0 0L5.5 7.5M8 10l2.5-2.5"/><path d="M2.5 12v.5A1.5 1.5 0 0 0 4 14h8a1.5 1.5 0 0 0 1.5-1.5V12"/></svg>
   <span class="lbl">Impor</span></button>
@@ -557,6 +603,7 @@ input,textarea{font-family:inherit}
       <input id="seedChk" type="checkbox" checked/> Impor host dari SSH config
     </label>
     <button class="btn primary full" id="lockBtn">Buka</button>
+    <button class="btn full hidden" id="bioBtn" style="margin-top:10px">Buka dengan biometrik</button>
     <div class="err" id="lockErr"></div>
   </div>
 </div>
@@ -629,6 +676,19 @@ input,textarea{font-family:inherit}
 </div>
 
 <!-- ── Cloud modal ── -->
+<div id="snipModal" class="modal-bg hidden">
+  <div class="modal-card">
+    <h3>Snippets</h3>
+    <div class="sn-list" id="snList"></div>
+    <div class="f"><label>Nama</label><input id="snName" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="mis. Restart nginx"/></div>
+    <div class="f"><label>Perintah</label><textarea id="snCmd" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="sudo systemctl restart nginx"></textarea></div>
+    <div class="err" id="snErr"></div>
+    <div class="modal-acts">
+      <button class="btn primary" id="snSave">Simpan</button>
+      <button class="btn ghost" id="snClose">Tutup</button>
+    </div>
+  </div>
+</div>
 <div id="cloudModal" class="modal-bg hidden">
   <div class="modal-card">
     <h3 id="cloudModalTitle">Cloud Sync</h3>
@@ -670,6 +730,8 @@ input,textarea{font-family:inherit}
 <div id="moreBg" class="more-bg hidden"></div>
 <div id="moreSheet" class="more-sheet hidden">
   <button class="more-item" data-proxy="btnGrid">Grid View</button>
+  <button class="more-item" data-proxy="btnSnip">Snippets</button>
+  <button class="more-item hidden" id="bioToggle">Buka dengan biometrik</button>
   <button class="more-item" data-proxy="btnImport">Impor SSH Recovery</button>
   <button class="more-item" data-proxy="btnBackup">Backup Vault + SSH Keys</button>
   <button class="more-item" data-proxy="btnRestore">Restore dari Backup</button>
@@ -694,6 +756,7 @@ input,textarea{font-family:inherit}
 
 <script src="vendor/xterm.js"></script>
 <script src="vendor/addon-fit.js"></script>
+<script src="suggest.js"></script>
 <script src="vendor/interact.min.js"></script>
 <script>
 'use strict';
@@ -702,11 +765,25 @@ const listen  = window.__TAURI__.event.listen;
 const appWin  = window.__TAURI__.window.getCurrentWindow();
 
 let MASTER = null, HOSTS = [], selectedId = null;
+// Snippets live in the vault as one reserved record so cloud sync / backup carry them unchanged.
+const SNIP_ID = '__snippets__';
+let SNIPS = [];
+function setVaultData(list) {
+  const rec = list.find(h => h.id === SNIP_ID);
+  HOSTS = list.filter(h => h.id !== SNIP_ID);
+  try { SNIPS = rec ? (JSON.parse(rec.notes) || []) : []; } catch (_) { SNIPS = []; }
+}
+function vaultData() {
+  return SNIPS.length ? HOSTS.concat([{ id: SNIP_ID, label: 'Snippets', group: SNIP_ID, notes: JSON.stringify(SNIPS), tunnels: [] }]) : HOSTS;
+}
 const $ = s => document.querySelector(s);
 const esc = s => String(s??'').replace(/[&<>"']/g, c =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const MQ_MOBILE = window.matchMedia('(max-width:700px)');
-const IS_MOBILE = /android|iphone|ipad/i.test(navigator.userAgent) || MQ_MOBILE.matches;
+const MQ_MOBILE = window.matchMedia('(max-width:700px),(max-height:500px) and (pointer:coarse)');
+// phone OS (not just a narrow window): no local shell available
+const IS_PHONE_OS = /android|iphone|ipad/i.test(navigator.userAgent);
+document.body.classList.toggle('phone-os', IS_PHONE_OS);
+const IS_MOBILE = IS_PHONE_OS || MQ_MOBILE.matches;
 
 // ── Window controls ──
 $('#winMin').onclick  = () => appWin.minimize();
@@ -758,8 +835,57 @@ async function initLock() {
     $('#pwLabel').textContent = 'Password baru';
     $('#lockBtn').textContent = 'Buat Vault';
   }
-  $('#masterPw').focus();
+  const bio = exists && await refreshBio();
+  // do not open the keyboard when the biometric prompt is the first choice
+  if (!bio) $('#masterPw').focus();
+  return bio;
 }
+
+// ── Biometric unlock (Android) ──
+// The master password is stored encrypted by the plugin; Android releases it
+// only after a biometric match. Typing the password always keeps working.
+let bioState = { support:'unsupported', enabled:false }, bioBusy = false;
+const bioCall = (cmd, args) => invoke('plugin:biometric-vault|' + cmd, args);
+const bioError = e => (e && e.message) || String(e);
+async function refreshBio() {
+  if (/android/i.test(navigator.userAgent)) {
+    try { bioState = await bioCall('status'); } catch (e) { console.error('biometric status', e); }
+  }
+  const usable = bioState.enabled && bioState.support === 'ready';
+  $('#bioBtn').classList.toggle('hidden', !usable);
+  $('#bioToggle').classList.toggle('hidden', bioState.support === 'unsupported');
+  $('#bioToggle').textContent = bioState.enabled ? 'Matikan buka dengan biometrik' : 'Buka dengan biometrik (sidik jari/wajah)';
+  return usable;
+}
+async function bioUnlock() {
+  if (bioBusy) return;
+  bioBusy = true; $('#lockErr').textContent = '';
+  try {
+    const { secret } = await bioCall('unlock');
+    $('#masterPw').value = secret;
+    await doLock();
+    $('#masterPw').value = '';
+    if (MASTER === null) {
+      // e.g. the vault was replaced by one with another password
+      await bioCall('disable');
+      $('#lockErr').textContent = 'Password tersimpan tidak cocok lagi. Masukkan master password.';
+    }
+  } catch (e) {
+    if (!e || e.code !== 'CANCELLED') $('#lockErr').textContent = bioError(e);
+  } finally { bioBusy = false; await refreshBio(); }
+}
+$('#bioBtn').onclick = bioUnlock;
+$('#bioToggle').onclick = async () => {
+  await refreshBio();
+  if (bioBusy) return;
+  if (!bioState.enabled && bioState.support !== 'ready') { toast('Daftarkan sidik jari dulu di Pengaturan HP'); return; }
+  bioBusy = true;
+  try {
+    if (bioState.enabled) { await bioCall('disable'); toast('Buka dengan biometrik dimatikan'); }
+    else { await bioCall('enable', { secret: MASTER }); toast('Buka dengan biometrik aktif'); }
+  } catch (e) { if (!e || e.code !== 'CANCELLED') toast(bioError(e)); }
+  finally { bioBusy = false; await refreshBio(); }
+};
 $('#lockBtn').onclick = doLock;
 $('#masterPw').addEventListener('keydown', e => { if (e.key === 'Enter') doLock(); });
 $('#masterPw2').addEventListener('keydown', e => { if (e.key === 'Enter') doLock(); });
@@ -770,11 +896,11 @@ async function doLock() {
   const exists = await invoke('vault_exists');
   try {
     if (exists) {
-      HOSTS = await invoke('unlock_vault', { master: pw });
+      setVaultData(await invoke('unlock_vault', { master: pw }));
     } else {
       if (pw.length < 8) { err.textContent = 'Minimal 8 karakter.'; return; }
       if (pw !== $('#masterPw2').value) { err.textContent = 'Password tidak sama.'; return; }
-      HOSTS = await invoke('create_vault', { master: pw, seed: $('#seedChk').checked });
+      setVaultData(await invoke('create_vault', { master: pw, seed: $('#seedChk').checked }));
     }
     MASTER = pw;
     $('#lock').classList.add('hidden');
@@ -787,14 +913,14 @@ async function doLock() {
 }
 
 async function persist() {
-  try { await invoke('save_vault', { master: MASTER, hosts: HOSTS }); }
+  try { await invoke('save_vault', { master: MASTER, hosts: vaultData() }); }
   catch(e) { toast('Gagal simpan: ' + e); }
 }
 
 // ── Toolbar actions ──
 $('#btnNew').onclick = () => {
   const id = 'new-' + Date.now();
-  const h = { id, label:'', hostname:'', user:'', port:'', identity_file:'', password:'', proxy_command:'', group:'lainnya', notes:'' };
+  const h = { id, label:'', hostname:'', user:'', port:'', identity_file:'', password:'', proxy_command:'', group:'lainnya', notes:'', tunnels:[] };
   switchTab('home'); openPanel(h);
 };
 $('#btnImport').onclick = async () => {
@@ -812,7 +938,7 @@ $('#btnLock').onclick = () => {
   Object.keys(LOCAL_SESS).forEach(closeLocalTerminal);
   Object.keys(SFTP_STATE).forEach(closeSftp);
   if (gridMode) exitGridMode();
-  MASTER = null; HOSTS = []; selectedId = null;
+  MASTER = null; HOSTS = []; SNIPS = []; selectedId = null; HISTORIES = {};
   $('#masterPw').value = ''; $('#masterPw2').value = '';
   $('#app').classList.add('hidden');
   $('#lock').classList.remove('hidden');
@@ -889,7 +1015,34 @@ async function openLocalTerminal(profile) {
     })
     .catch(e => { term.write('\r\n\x1b[31mGagal: ' + e + '\x1b[0m\r\n'); LOCAL_SESS[id].alive = false; renderTabs(); });
 
-  term.onData(d => invoke('pty_input_local', { sessionId: id, data: ctrlWrap(d) }).catch(() => {}));
+  const sh = profile ? profile.path : 'default';
+  // PowerShell 7 draws its own suggestions from the same history
+  if (!/pwsh(\.exe)?$/i.test(sh))
+    attachSuggest(LOCAL_SESS[id], 'local:' + sh, () => invoke('local_history', { shell: sh }));
+  term.onData(d => sendToSession(id, ctrlWrap(d)).catch(() => {}));
+}
+
+// ── Input and command suggestions ──
+// Everything typed into a session goes through here, so the suggestions
+// always know the current line.
+function sendToSession(id, data) {
+  const s = SESS[id] || LOCAL_SESS[id]; if (!s) return Promise.resolve();
+  if (s.suggest) s.suggest.feed(data);
+  return invoke(id in LOCAL_SESS ? 'pty_input_local' : 'ssh_input', { sessionId: id, data });
+}
+let HISTORIES = {}; // per host or shell, in memory only, dropped on lock
+function attachSuggest(s, key, fetchHistory) {
+  const history = HISTORIES[key] = HISTORIES[key] || new TermSuggest.History();
+  const id = s.div.dataset.id;
+  s.suggest = new TermSuggest.Suggest(s.term, s.div, { history, chips: IS_PHONE_OS, send: t => sendToSession(id, t).catch(() => {}) });
+  if (IS_PHONE_OS) s.suggest.el.addEventListener('pointerdown', keepKeyboardState);
+  if (!history.loaded) fetchHistory().then(l => history.load(l)).catch(e => console.warn('history', e));
+}
+// for buttons used while typing: an open soft keyboard stays open, a closed one stays closed
+function keepKeyboardState(e) {
+  // Android reopens a closed keyboard on any tap while a text field has focus
+  if (IS_PHONE_OS && !document.body.classList.contains('kb-open') && document.activeElement) document.activeElement.blur();
+  if (e.currentTarget.id === 'keybar' || document.body.classList.contains('kb-open')) e.preventDefault();
 }
 
 // ── Terminal clipboard ──
@@ -897,33 +1050,46 @@ async function openLocalTerminal(profile) {
 // selecting text auto-copies, right-click = copy selection or paste.
 function clipWrite(text) {
   return invoke('clipboard_write', { text })
-    .catch(() => navigator.clipboard && navigator.clipboard.writeText(text))
-    .catch(() => {});
+    .catch(err => {
+      if (navigator.clipboard) return navigator.clipboard.writeText(text);
+      throw err;
+    });
 }
 function clipRead() {
   return invoke('clipboard_read')
-    .catch(() => navigator.clipboard ? navigator.clipboard.readText() : '')
-    .catch(() => '');
+    .catch(err => {
+      if (navigator.clipboard) return navigator.clipboard.readText();
+      throw err;
+    });
 }
 function attachTermClipboard(term) {
-  const copySel = () => {
+  // loud=true for explicit shortcuts: show result, surface failures
+  const copySel = (loud) => {
     const sel = term.getSelection();
-    if (sel) clipWrite(sel);
-    return !!sel;
+    if (!sel) { if (loud) toast('Tidak ada teks terseleksi'); return false; }
+    clipWrite(sel)
+      .then(() => { if (loud) toast('Disalin'); })
+      .catch(e => toast('Gagal menyalin: ' + e));
+    return true;
   };
   const paste = async () => {
-    const text = await clipRead();
-    if (text) term.paste(text); // honours bracketed-paste, goes through onData
+    try {
+      const text = await clipRead();
+      if (text) term.paste(text); // honours bracketed-paste, goes through onData
+      else toast('Clipboard kosong / bukan teks');
+    } catch (e) { toast('Gagal paste: ' + e); }
     term.focus();
   };
 
   term.attachCustomKeyEventHandler(e => {
     if (e.type !== 'keydown') return true;
+    const own = [...Object.values(SESS), ...Object.values(LOCAL_SESS)].find(s => s.term === term);
+    if (own && own.suggest && own.suggest.key(e)) return false;
     const k = e.key.toLowerCase();
     const ctrlShift = e.ctrlKey && e.shiftKey && !e.altKey && !e.metaKey;
-    if (ctrlShift && k === 'c') { e.preventDefault(); copySel(); return false; }
+    if (ctrlShift && k === 'c') { e.preventDefault(); copySel(true); return false; }
     if (ctrlShift && k === 'v') { e.preventDefault(); paste(); return false; }
-    if (e.ctrlKey && !e.shiftKey && k === 'insert') { e.preventDefault(); copySel(); return false; }
+    if (e.ctrlKey && !e.shiftKey && k === 'insert') { e.preventDefault(); copySel(true); return false; }
     if (e.shiftKey && !e.ctrlKey && k === 'insert') { e.preventDefault(); paste(); return false; }
     return true;
   });
@@ -937,7 +1103,7 @@ function attachTermClipboard(term) {
 
   term.element.addEventListener('contextmenu', e => {
     e.preventDefault();
-    if (term.hasSelection()) { copySel(); term.clearSelection(); toast('Disalin'); }
+    if (term.hasSelection()) { copySel(true); term.clearSelection(); }
     else paste();
   });
 }
@@ -984,7 +1150,7 @@ $('#doRestoreBtn').onclick = async () => {
   $('#restoreErr').textContent = '';
   try {
     const hosts = await invoke('backup_restore', { master: pw, path: _restorePath });
-    MASTER = pw; HOSTS = hosts;
+    MASTER = pw; setVaultData(hosts);
     renderCards(); renderTabs();
     $('#restoreModal').classList.add('hidden');
     toast(`Restore berhasil \u00b7 ${hosts.length} host + SSH keys`);
@@ -1062,7 +1228,7 @@ $('#cloudPullBtn').onclick = async () => {
   $('#cloudErr').textContent = '';
   try {
     const res = await invoke('cloud_pull', { master: MASTER });
-    HOSTS = res.hosts;
+    setVaultData(res.hosts);
     renderCards(); renderTabs();
     toast(res.message + (res.backup_path ? ' · backup lokal dibuat' : ''));
   } catch(e) { $('#cloudErr').textContent = String(e); }
@@ -1097,6 +1263,115 @@ $('#cloudLogoutBtn').onclick = async () => {
   $('#cloudModal').classList.add('hidden');
 };
 
+// ── Snippets ──
+let snEditId = null;
+function renderSnippets() {
+  const box = $('#snList');
+  box.innerHTML = SNIPS.length ? '' : '<div style="color:var(--muted);font-size:12px">Belum ada snippet.</div>';
+  SNIPS.forEach(sn => {
+    const row = document.createElement('div'); row.className = 'sn-row';
+    row.innerHTML = `<div class="sn-main"><div class="sn-name">${esc(sn.name)}</div><div class="sn-cmd">${esc(sn.command.split('\n')[0])}</div></div>
+      <button data-a="ins" title="Tempel ke terminal tanpa Enter">Sisipkan</button><button class="run" data-a="run">Jalankan</button><button data-a="edit">Edit</button><button data-a="del">&times;</button>`;
+    row.onclick = async e => {
+      const a = e.target.dataset.a; if (!a) return;
+      if (a === 'ins' || a === 'run') return sendSnippet(sn, a === 'run');
+      if (a === 'edit') { snEditId = sn.id; $('#snName').value = sn.name; $('#snCmd').value = sn.command; $('#snSave').textContent = 'Update'; return; }
+      SNIPS = SNIPS.filter(x => x.id !== sn.id);
+      if (snEditId === sn.id) resetSnForm();
+      await persist(); renderSnippets();
+    };
+    box.appendChild(row);
+  });
+}
+function resetSnForm() { snEditId = null; $('#snName').value = ''; $('#snCmd').value = ''; $('#snSave').textContent = 'Simpan'; }
+function sendSnippet(sn, run) {
+  const sess = SESS[activeTab] || LOCAL_SESS[activeTab];
+  if (!sess || sess.alive === false) { $('#snErr').textContent = 'Buka tab terminal aktif dulu.'; return; }
+  let text = sn.command.replace(/\r?\n/g, '\r');
+  if (run) text += '\r';
+  sendToSession(activeTab, text).catch(e => toast(String(e)));
+  closeSnip(); toast((run ? 'Dijalankan: ' : 'Disisipkan: ') + sn.name);
+  try { sess.term.focus(); } catch (_) {}
+}
+function closeSnip() { $('#snipModal').classList.add('hidden'); }
+$('#btnSnip').onclick = () => { $('#snErr').textContent = ''; resetSnForm(); renderSnippets(); $('#snipModal').classList.remove('hidden'); };
+$('#snClose').onclick = closeSnip;
+$('#snSave').onclick = async () => {
+  const name = $('#snName').value.trim(), command = $('#snCmd').value.replace(/\s+$/, '');
+  if (!name || !command) { $('#snErr').textContent = 'Nama dan perintah wajib diisi.'; return; }
+  $('#snErr').textContent = '';
+  const ex = SNIPS.find(x => x.id === snEditId);
+  if (ex) { ex.name = name; ex.command = command; }
+  else SNIPS.push({ id: 's' + Math.random().toString(36).slice(2, 8), name, command });
+  await persist(); resetSnForm(); renderSnippets();
+};
+
+// ── Tunnels ──
+const TUN_RUN = new Set();
+const tkey = (h, t) => h.id + ':' + t.id;
+function tunnelBadge(h) {
+  const n = (h.tunnels || []).filter(t => TUN_RUN.has(tkey(h, t))).length;
+  return n ? `<span class="hc-tn" title="Tunnel aktif">&#8644; ${n}</span>` : '';
+}
+function tunnelDesc(t) {
+  return t.kind === 'dynamic'
+    ? `SOCKS5 127.0.0.1:${t.bind_port}`
+    : `127.0.0.1:${t.bind_port} → ${t.dest_host}:${t.dest_port}`;
+}
+listen('tunnel-state', e => {
+  const { key, running, error } = e.payload;
+  if (running) TUN_RUN.add(key); else TUN_RUN.delete(key);
+  if (error) toast('Tunnel berhenti: ' + error);
+  renderCards();
+  if (spEditId) renderTunnels();
+});
+invoke('tunnel_list').then(ks => { ks.forEach(k => TUN_RUN.add(k)); renderCards(); }).catch(() => {});
+
+function renderTunnels() {
+  const box = document.getElementById('tnList'); if (!box) return;
+  const h = findHost(spEditId); if (!h) return;
+  const list = h.tunnels || [];
+  box.innerHTML = list.length ? '' : '<div style="color:var(--muted);font-size:12px">Belum ada tunnel.</div>';
+  list.forEach(t => {
+    const on = TUN_RUN.has(tkey(h, t));
+    const row = document.createElement('div');
+    row.className = 'tn-row' + (on ? ' on' : '');
+    row.innerHTML = `<span class="tn-dot"></span><span class="tn-d">${esc(tunnelDesc(t))}</span>
+      <button data-a="tog">${on ? 'Stop' : 'Start'}</button><button data-a="del">&times;</button>`;
+    row.querySelector('[data-a=tog]').onclick = async () => {
+      flushSave();
+      const cur = findHost(spEditId); if (!cur) return;
+      try {
+        if (on) await invoke('tunnel_stop', { hostId: cur.id, tunnelId: t.id });
+        else { await invoke('tunnel_start', { host: cur, tunnel: t }); TUN_RUN.add(tkey(cur, t)); }
+        renderCards(); renderTunnels();
+      } catch (e) { toast(String(e)); }
+    };
+    row.querySelector('[data-a=del]').onclick = async () => {
+      if (on) { try { await invoke('tunnel_stop', { hostId: h.id, tunnelId: t.id }); } catch (_) {} TUN_RUN.delete(tkey(h, t)); }
+      h.tunnels = h.tunnels.filter(x => x.id !== t.id);
+      await persist(); renderTunnels(); renderCards();
+    };
+    box.appendChild(row);
+  });
+}
+async function addTunnel() {
+  const h = findHost(spEditId); if (!h) return;
+  flushSave();
+  const v = id => document.getElementById(id).value.trim();
+  const kind = v('t_kind'), bind = v('t_bind'), dh = v('t_dh'), dp = v('t_dp');
+  const okPort = p => /^\d+$/.test(p) && +p > 0 && +p < 65536;
+  const err = document.getElementById('tnErr');
+  if (!okPort(bind)) { err.textContent = 'Port lokal tidak valid'; return; }
+  if (kind === 'local' && (!dh || !okPort(dp))) { err.textContent = 'Tujuan (host & port) wajib diisi'; return; }
+  err.textContent = '';
+  h.tunnels = h.tunnels || [];
+  h.tunnels.push({ id: 't' + Math.random().toString(36).slice(2, 8), kind, bind_port: bind,
+    dest_host: kind === 'local' ? dh : '', dest_port: kind === 'local' ? dp : '' });
+  await persist(); renderTunnels();
+  ['t_bind', 't_dh', 't_dp'].forEach(i => document.getElementById(i).value = '');
+}
+
 // ── Cards ──
 function renderCards() {
   const q = ($('#cardsSearch').value || '').toLowerCase();
@@ -1118,7 +1393,7 @@ function renderCards() {
       groups[g].sort((a,b) => (a.label||a.hostname).localeCompare(b.label||b.hostname)).forEach(h => {
         const addr = `${h.user ? esc(h.user)+'@' : ''}${esc(h.hostname)}${h.port ? ':'+esc(h.port) : ''}`;
         html += `<div class="hcard" data-id="${esc(h.id)}">
-          <div class="hc-name">${esc(h.label||h.hostname)}</div>
+          <div class="hc-name">${esc(h.label||h.hostname)}${tunnelBadge(h)}</div>
           <div class="hc-addr">${addr}</div>
           <div class="hc-acts">
             <button class="hca ssh" data-id="${esc(h.id)}">SSH</button>
@@ -1138,7 +1413,8 @@ function renderCards() {
       const h = findHost(id); if (!h) return;
       if (btn && btn.classList.contains('ssh'))  { openSshTerminal(h); }
       else if (btn && btn.classList.contains('sftp')) { openSftp(h); }
-      else { showEditor(h); }
+      else if (btn && btn.classList.contains('edit')) { showEditor(h); }
+      else { openSshTerminal(h); }
     });
   });
 }
@@ -1174,23 +1450,43 @@ function openPanel(h) {
       </div>
     </div>
     <div class="g"><label>ProxyCommand</label><input id="f_proxy_command" value="${esc(h.proxy_command)}"></div>
-    <div class="g"><label>Catatan</label><textarea id="f_notes">${esc(h.notes)}</textarea></div>`;
+    <div class="g"><label>Catatan</label><textarea id="f_notes">${esc(h.notes)}</textarea></div>
+    <div class="g"><label>Port Tunnel (SSH forwarding)</label>
+      <div id="tnList"></div>
+      <div class="tn-add">
+        <select id="t_kind"><option value="local">Local -L</option><option value="dynamic">SOCKS -D</option></select>
+        <input id="t_bind" placeholder="port lokal" inputmode="numeric">
+        <input id="t_dh" placeholder="tujuan host (mis. 127.0.0.1)">
+        <input id="t_dp" placeholder="port" inputmode="numeric">
+        <button class="mini" id="t_add" style="padding:0 12px">+</button>
+      </div>
+      <div class="tn-err" id="tnErr"></div>
+    </div>`;
   $('#spFoot').innerHTML = `
     <button class="btn green" id="spSSH">SSH</button>
     <button class="btn orange" id="spSFTP">SFTP</button>
     <button class="btn red" id="spDel">Hapus</button>`;
 
+  renderTunnels();
+  $('#t_add').onclick = addTunnel;
+  $('#t_kind').onchange = () => { const d = $('#t_kind').value === 'dynamic'; $('#t_dh').disabled = $('#t_dp').disabled = d; };
   $('#pwTog').onclick = () => {
     const i = $('#f_password'); i.type = i.type === 'password' ? 'text' : 'password';
     $('#pwTog').textContent = i.type === 'password' ? 'show' : 'hide';
   };
-  $('#spSSH').onclick  = () => { flushSave(); const d = findHost(spEditId); if (d) openSshTerminal(d); };
-  $('#spSFTP').onclick = () => { flushSave(); const d = findHost(spEditId); if (d) openSftp(d); };
+  const openFromPanel = open => {
+    const id = spEditId;
+    // on phones the panel is full-screen and would cover the session
+    if (MQ_MOBILE.matches) closePanel(); else flushSave();
+    const d = findHost(id); if (d) open(d);
+  };
+  $('#spSSH').onclick  = () => openFromPanel(openSshTerminal);
+  $('#spSFTP').onclick = () => openFromPanel(openSftp);
   $('#spDel').onclick  = async () => {
     HOSTS = HOSTS.filter(x => x.id !== spEditId); spEditId = null;
     await persist(); closePanel(); renderCards(); renderTabs(); toast('Host dihapus');
   };
-  $('#spBody').querySelectorAll('input,textarea').forEach(el =>
+  $('#spBody').querySelectorAll('input[id^=f_],textarea').forEach(el =>
     el.addEventListener('input', scheduleAutoSave));
 
   $('#sidePanel').classList.add('open');
@@ -1204,7 +1500,7 @@ function closePanel() {
 }
 function collect(id) {
   const g = k => { const el = $('#f_' + k); return el ? el.value : ''; };
-  return { id, label:g('label'), group:g('group'), hostname:g('hostname'), user:g('user'), port:g('port'), identity_file:g('identity_file'), password:g('password'), proxy_command:g('proxy_command'), notes:g('notes') };
+  return { id, label:g('label'), group:g('group'), hostname:g('hostname'), user:g('user'), port:g('port'), identity_file:g('identity_file'), password:g('password'), proxy_command:g('proxy_command'), notes:g('notes'), tunnels:(findHost(id)||{}).tunnels||[] };
 }
 function scheduleAutoSave() {
   clearTimeout(saveTimer);
@@ -1345,7 +1641,9 @@ function renderTabs() {
   const nw = document.createElement('div');
   nw.className = 'tab-new';
   nw.innerHTML = `<button class="add" title="Terminal lokal baru (Ctrl+T)">+</button><button class="more" title="Pilih shell">&#9662;</button>`;
-  nw.querySelector('.add').onclick = ev => { ev.stopPropagation(); openLocalTerminal(); };
+  const add = nw.querySelector('.add');
+  if (IS_PHONE_OS) add.title = 'Buka host';
+  add.onclick = ev => { ev.stopPropagation(); IS_PHONE_OS ? openLauncher() : openLocalTerminal(); };
   nw.querySelector('.more').onclick = ev => { ev.stopPropagation(); toggleShellMenu(ev.currentTarget); };
   bar.appendChild(nw);
 }
@@ -1592,8 +1890,9 @@ function openSshTerminal(host) {
   term.write(`\x1b[33mConnecting to ${String(host.hostname).replace(/[\x00-\x1f\x7f]/g,'')}...\x1b[0m\r\n`);
 
   invoke('ssh_open', { sessionId:id, host, rows:term.rows, cols:term.cols })
+    .then(() => { if (SESS[id]) attachSuggest(SESS[id], 'ssh:' + [host.user, host.hostname, host.port || 22].join('|'), () => invoke('ssh_history', { sessionId:id })); })
     .catch(e => { term.write('\r\n\x1b[31mGagal: ' + e + '\x1b[0m\r\n'); if (String(e).includes('HOST KEY VERIFICATION FAILED')) toast('Host key berubah! Koneksi ditolak.'); SESS[id].alive = false; renderTabs(); });
-  term.onData(d => invoke('ssh_input', { sessionId:id, data:ctrlWrap(d) }).catch(() => {}));
+  term.onData(d => sendToSession(id, ctrlWrap(d)).catch(() => {}));
 }
 
 function closeSshTerminal(id) {
@@ -1802,7 +2101,7 @@ document.addEventListener('keydown', e => {
   if (!inApp) return;
   if (e.ctrlKey && e.key === 'k') { e.preventDefault(); lnOpen ? closeLauncher() : openLauncher(); }
   if (e.ctrlKey && e.key === 'g') { e.preventDefault(); toggleGrid(); }
-  if (e.ctrlKey && e.key === 't') { e.preventDefault(); openLocalTerminal(); }
+  if (e.ctrlKey && e.key === 't') { e.preventDefault(); IS_PHONE_OS ? openLauncher() : openLocalTerminal(); }
   if (e.key === 'Escape') {
     if (lnOpen) closeLauncher();
     else if ($('#sidePanel').classList.contains('open')) closePanel();
@@ -1831,16 +2130,19 @@ function updateKeybar() {
   $('#btnHome').classList.toggle('cur', activeTab === 'home');
   setTimeout(() => { const s = activeTermSession(); if (s) try { s.fit.fit(); } catch(_) {} }, 50);
 }
-$('#keybar').addEventListener('pointerdown', e => e.preventDefault()); // keep soft keyboard open
+$('#keybar').addEventListener('pointerdown', keepKeyboardState);
 $('#keybar').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   const s = activeTermSession(); if (!s) return;
   if (b.dataset.mod === 'ctrl') { ctrlArmed = !ctrlArmed; b.classList.toggle('on', ctrlArmed); s.term.focus(); return; }
-  if (b.dataset.paste) { const t = await clipRead(); if (t) s.term.paste(t); s.term.focus(); return; }
+  if (b.dataset.paste) { try { const t = await clipRead(); if (t) s.term.paste(t); } catch (e) { toast('Gagal paste: ' + e); } return; }
   let k = b.dataset.k; if (k == null) return;
   k = KEYMAP[k] || k;
-  s.term.input(ctrlWrap(k), true);
-  s.term.focus();
+  // full-screen programs (vim, less) switch the arrows to application mode
+  if (/^\x1b\[[A-D]$/.test(k) && s.term.modes.applicationCursorKeysMode) k = '\x1bO' + k[2];
+  // sent straight to the session: no focus(), which would pop the keyboard up
+  sendToSession(activeTab, ctrlWrap(k)).catch(() => {});
+  s.term.scrollToBottom();
 });
 $('#btnHome').onclick = () => switchTab('home');
 function closeMore() { $('#moreSheet').classList.add('hidden'); $('#moreBg').classList.add('hidden'); }
@@ -1848,12 +2150,20 @@ $('#btnMore').onclick = () => { $('#moreSheet').classList.toggle('hidden'); $('#
 $('#moreBg').onclick = closeMore;
 $('#moreSheet').addEventListener('click', e => {
   const b = e.target.closest('.more-item'); if (!b) return;
-  closeMore(); document.getElementById(b.dataset.proxy).click();
+  closeMore(); if (b.dataset.proxy) document.getElementById(b.dataset.proxy).click();
 });
 // soft keyboard: keep terminal fitted to the visible viewport
 if (window.visualViewport) {
   let vvT;
+  // Android draws the keyboard over the page: expose its height to the CSS
+  const syncKeyboard = () => {
+    const kb = Math.max(0, window.innerHeight - visualViewport.height - visualViewport.offsetTop);
+    document.body.style.setProperty('--kb', kb + 'px');
+    document.body.classList.toggle('kb-open', kb > 120);
+  };
+  visualViewport.addEventListener('scroll', syncKeyboard);
   visualViewport.addEventListener('resize', () => {
+    syncKeyboard();
     clearTimeout(vvT);
     vvT = setTimeout(() => { window.dispatchEvent(new Event('resize')); }, 80);
   });
@@ -1863,9 +2173,41 @@ MQ_MOBILE.addEventListener('change', () => { updateKeybar(); window.dispatchEven
   const el = $(sel); if (el) el.addEventListener('focus', () => setTimeout(() => el.scrollIntoView({block:'center',behavior:'smooth'}), 250));
 });
 
+// ── Android back button: close the topmost layer, then return to Hosts ──
+function backAction() {
+  const shown = sel => !$(sel).classList.contains('hidden');
+  if (shown('#lock')) return null;
+  if (shown('#moreSheet')) return closeMore;
+  if (lnOpen) return closeLauncher;
+  for (const sel of ['#snipModal', '#restoreModal', '#cloudModal'])
+    if (shown(sel)) return () => $(sel).classList.add('hidden');
+  if ($('#sidePanel').classList.contains('open')) return closePanel;
+  if (activeTab !== 'home') return () => switchTab('home');
+  return null;
+}
+// Only listen while there is something to go back to; otherwise Android's own
+// behaviour applies and the app goes to the background with sessions alive.
+let backListener = null, backQueue = Promise.resolve();
+function syncBack() {
+  if (!/android/i.test(navigator.userAgent)) return;
+  backQueue = backQueue.then(async () => {
+    const want = !!backAction();
+    if (want && !backListener) {
+      backListener = await window.__TAURI__.app.onBackButtonPress(() => { const f = backAction(); if (f) f(); });
+    } else if (!want && backListener) {
+      const l = backListener; backListener = null; await l.unregister();
+    }
+  }).catch(e => console.error('back button', e));
+}
+const backObserver = new MutationObserver(syncBack);
+['#lock', '#moreSheet', '#lnBg', '#snipModal', '#restoreModal', '#cloudModal', '#sidePanel'].forEach(sel =>
+  backObserver.observe($(sel), { attributes: true, attributeFilter: ['class'] }));
+// every tab change re-renders the tab bar
+backObserver.observe($('#tabbar'), { childList: true });
+
 // ── Init ──
 renderTabs();
-initLock();
+initLock().then(bio => { if (bio) bioUnlock(); });
 </script>
 </body>
 </html>
