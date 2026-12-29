@@ -119,7 +119,13 @@ class BiometricVaultPlugin(private val activity: Activity) : Plugin(activity) {
         }
         activity.runOnUiThread {
             guarded(invoke) {
-                BiometricPrompt(activity as FragmentActivity, ContextCompat.getMainExecutor(activity), callback)
+                val host = activity as FragmentActivity
+                // In the background (e.g. screen locked) authenticate() is dropped without a callback.
+                if (host.supportFragmentManager.isStateSaved) {
+                    invoke.reject("Aplikasi tidak di layar depan", "CANCELLED")
+                    return@guarded
+                }
+                BiometricPrompt(host, ContextCompat.getMainExecutor(activity), callback)
                     .authenticate(info, BiometricPrompt.CryptoObject(cipher))
             }
         }
