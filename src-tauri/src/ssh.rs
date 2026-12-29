@@ -229,10 +229,7 @@ pub fn new_sessions() -> SshSessions {
 }
 
 fn home_dir_env() -> Option<String> {
-    std::env::var("USERPROFILE")
-        .ok()
-        .filter(|s| !s.is_empty())
-        .or_else(|| std::env::var("HOME").ok().filter(|s| !s.is_empty()))
+    crate::paths::home_dir()
 }
 
 fn resolve_identity_path(raw: &str) -> Option<String> {

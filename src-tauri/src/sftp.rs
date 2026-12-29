@@ -37,10 +37,7 @@ fn list_drives_fast() -> Vec<FileEntry> {
 }
 
 fn default_local_dir() -> String {
-    std::env::var("USERPROFILE")
-        .ok()
-        .filter(|s| !s.is_empty())
-        .or_else(|| std::env::var("HOME").ok().filter(|s| !s.is_empty()))
+    crate::paths::home_dir()
         .unwrap_or_else(|| {
             if cfg!(windows) {
                 "C:\\".into()

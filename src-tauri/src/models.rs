@@ -24,6 +24,31 @@ pub struct Host {
     pub group: String,
     #[serde(default)]
     pub notes: String,
+    #[serde(default)]
+    pub tunnels: Vec<Tunnel>,
+}
+
+/// Saved port-forward rule. kind: "local" (-L bind_port -> dest_host:dest_port)
+/// or "dynamic" (-D bind_port, SOCKS5 proxy).
+#[derive(Serialize, Deserialize, Clone, Default, Debug)]
+pub struct Tunnel {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub kind: String,
+    #[serde(default)]
+    pub bind_port: String,
+    #[serde(default)]
+    pub dest_host: String,
+    #[serde(default)]
+    pub dest_port: String,
+}
+
+#[derive(Clone, Serialize)]
+pub struct TunnelEvent {
+    pub key: String,
+    pub running: bool,
+    pub error: Option<String>,
 }
 
 #[derive(Clone, Serialize)]

@@ -60,6 +60,33 @@ pub fn backup_create(master: String, dest: String) -> Result<String, String> {
     Ok(dest_path.to_string_lossy().to_string())
 }
 
+// Mobile has no rfd dialog: backups live in <app data>/backups, and restore
+// uses the newest one there (copy a .tmb into that folder to restore it).
+#[cfg(any(target_os = "android", target_os = "ios"))]
+fn backups_dir() -> PathBuf {
+    let d = crate::vault::vault_dir().join("backups");
+    let _ = fs::create_dir_all(&d);
+    d
+}
+
+#[cfg(any(target_os = "android", target_os = "ios"))]
+#[tauri::command]
+pub fn pick_save_file(default_name: String) -> Option<String> {
+    let name = Path::new(&default_name).file_name()?.to_string_lossy().to_string();
+    Some(backups_dir().join(name).to_string_lossy().to_string())
+}
+
+#[cfg(any(target_os = "android", target_os = "ios"))]
+#[tauri::command]
+pub fn pick_open_file() -> Option<String> {
+    let rd = fs::read_dir(backups_dir()).ok()?;
+    rd.flatten()
+        .filter(|e| e.path().extension().map_or(false, |x| x == "tmb"))
+        .max_by_key(|e| e.metadata().and_then(|m| m.modified()).ok())
+        .map(|e| e.path().to_string_lossy().to_string())
+}
+
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 #[tauri::command]
 pub fn pick_save_file(default_name: String) -> Option<String> {
     rfd::FileDialog::new()
@@ -69,6 +96,7 @@ pub fn pick_save_file(default_name: String) -> Option<String> {
         .map(|p| p.to_string_lossy().to_string())
 }
 
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 #[tauri::command]
 pub fn pick_open_file() -> Option<String> {
     rfd::FileDialog::new()
