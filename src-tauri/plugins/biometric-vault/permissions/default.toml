@@ -1,0 +1,3 @@
+[default]
+description = "Lets the app store and read the master password behind a biometric prompt."
+permissions = ["allow-status", "allow-enable", "allow-unlock", "allow-disable"]

@@ -1,6 +1,7 @@
 mod backup;
 mod clipboard;
 mod cloud;
+mod history;
 mod models;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod pty;
@@ -50,6 +51,7 @@ pub fn run() {
     }));
 
     builder
+        .plugin(tauri_plugin_biometric_vault::init())
         .setup(|_app| {
             // Android has no %APPDATA%/%USERPROFILE%: use the app-private dir.
             #[cfg(any(target_os = "android", target_os = "ios"))]
@@ -80,6 +82,9 @@ pub fn run() {
             ssh::ssh_input,
             ssh::ssh_resize,
             ssh::ssh_close,
+            // command suggestions
+            history::ssh_history,
+            history::local_history,
             // port forwarding
             tunnel::tunnel_start,
             tunnel::tunnel_stop,

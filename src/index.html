@@ -164,6 +164,10 @@ input,textarea{font-family:inherit}
 .term-label .tl-close{border:none;background:none;color:var(--muted);font-size:12px;padding:0 3px;border-radius:3px;flex:none}
 .term-label .tl-close:hover{color:var(--danger)}
 .termhost{flex:1;min-height:0;overflow:hidden;padding:4px 6px}
+.sug-ghost{position:absolute;z-index:6;overflow:hidden;white-space:pre;pointer-events:none;color:#6b7688}
+.sug-chips{position:absolute;left:0;right:0;z-index:6;display:flex;gap:6px;padding:4px 6px;overflow-x:auto;background:var(--panel);border-top:1px solid var(--line)}
+.sug-chips::-webkit-scrollbar{height:0}
+.sug-chips button{flex:none;max-width:80%;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:17px;background:var(--panel2);color:var(--txt);font:12.5px Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* ── Grid mode ── */
 .pane.term.grid-item{
@@ -370,7 +374,8 @@ input,textarea{font-family:inherit}
 body.phone-os #btnLocalTerm,body.phone-os .tab-new .more{display:none!important}
 
 /* ── Mobile responsive ── */
-@media(max-width:700px){
+/* second query: a phone held sideways (keep in sync with MQ_MOBILE) */
+@media(max-width:700px),(max-height:500px) and (pointer:coarse){
   :root{--tb-h:40px;--bar-h:58px;--tab-h:42px}
   html,body{overscroll-behavior:none}
   #titlebar{padding-top:env(safe-area-inset-top);height:calc(var(--tb-h) + env(safe-area-inset-top))}
@@ -472,6 +477,17 @@ body.phone-os #btnLocalTerm,body.phone-os .tab-new .more{display:none!important}
 
   .toast{bottom:calc(var(--bar-h) + 16px + env(safe-area-inset-bottom))}
   #tip{display:none}
+}
+/* phone held sideways: stay clear of the side navigation bar and the notch */
+@media(max-height:500px) and (pointer:coarse){
+  :root{--bar-h:48px;--tab-h:36px}
+  #titlebar,#toolbar,#lock,.keybar,.sidepanel,.lnbg,.modal-bg,.more-sheet{
+    padding-left:max(6px,env(safe-area-inset-left));padding-right:max(6px,env(safe-area-inset-right))}
+  #app{left:env(safe-area-inset-left);right:env(safe-area-inset-right)}
+  .g2{grid-template-columns:1fr 1fr}
+  /* little height is left above the keyboard: give it to the terminal */
+  body.kb-open.has-keybar #titlebar{display:none}
+  body.kb-open.has-keybar #app{top:env(safe-area-inset-top)}
 }
 @media(hover:none){
   #tip{display:none}
@@ -587,6 +603,7 @@ body.phone-os #btnLocalTerm,body.phone-os .tab-new .more{display:none!important}
       <input id="seedChk" type="checkbox" checked/> Impor host dari SSH config
     </label>
     <button class="btn primary full" id="lockBtn">Buka</button>
+    <button class="btn full hidden" id="bioBtn" style="margin-top:10px">Buka dengan biometrik</button>
     <div class="err" id="lockErr"></div>
   </div>
 </div>
@@ -714,6 +731,7 @@ body.phone-os #btnLocalTerm,body.phone-os .tab-new .more{display:none!important}
 <div id="moreSheet" class="more-sheet hidden">
   <button class="more-item" data-proxy="btnGrid">Grid View</button>
   <button class="more-item" data-proxy="btnSnip">Snippets</button>
+  <button class="more-item hidden" id="bioToggle">Buka dengan biometrik</button>
   <button class="more-item" data-proxy="btnImport">Impor SSH Recovery</button>
   <button class="more-item" data-proxy="btnBackup">Backup Vault + SSH Keys</button>
   <button class="more-item" data-proxy="btnRestore">Restore dari Backup</button>
@@ -738,6 +756,7 @@ body.phone-os #btnLocalTerm,body.phone-os .tab-new .more{display:none!important}
 
 <script src="vendor/xterm.js"></script>
 <script src="vendor/addon-fit.js"></script>
+<script src="suggest.js"></script>
 <script src="vendor/interact.min.js"></script>
 <script>
 'use strict';
@@ -760,7 +779,7 @@ function vaultData() {
 const $ = s => document.querySelector(s);
 const esc = s => String(s??'').replace(/[&<>"']/g, c =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const MQ_MOBILE = window.matchMedia('(max-width:700px)');
+const MQ_MOBILE = window.matchMedia('(max-width:700px),(max-height:500px) and (pointer:coarse)');
 // phone OS (not just a narrow window): no local shell available
 const IS_PHONE_OS = /android|iphone|ipad/i.test(navigator.userAgent);
 document.body.classList.toggle('phone-os', IS_PHONE_OS);
@@ -816,8 +835,57 @@ async function initLock() {
     $('#pwLabel').textContent = 'Password baru';
     $('#lockBtn').textContent = 'Buat Vault';
   }
-  $('#masterPw').focus();
+  const bio = exists && await refreshBio();
+  // do not open the keyboard when the biometric prompt is the first choice
+  if (!bio) $('#masterPw').focus();
+  return bio;
 }
+
+// ── Biometric unlock (Android) ──
+// The master password is stored encrypted by the plugin; Android releases it
+// only after a biometric match. Typing the password always keeps working.
+let bioState = { support:'unsupported', enabled:false }, bioBusy = false;
+const bioCall = (cmd, args) => invoke('plugin:biometric-vault|' + cmd, args);
+const bioError = e => (e && e.message) || String(e);
+async function refreshBio() {
+  if (/android/i.test(navigator.userAgent)) {
+    try { bioState = await bioCall('status'); } catch (e) { console.error('biometric status', e); }
+  }
+  const usable = bioState.enabled && bioState.support === 'ready';
+  $('#bioBtn').classList.toggle('hidden', !usable);
+  $('#bioToggle').classList.toggle('hidden', bioState.support === 'unsupported');
+  $('#bioToggle').textContent = bioState.enabled ? 'Matikan buka dengan biometrik' : 'Buka dengan biometrik (sidik jari/wajah)';
+  return usable;
+}
+async function bioUnlock() {
+  if (bioBusy) return;
+  bioBusy = true; $('#lockErr').textContent = '';
+  try {
+    const { secret } = await bioCall('unlock');
+    $('#masterPw').value = secret;
+    await doLock();
+    $('#masterPw').value = '';
+    if (MASTER === null) {
+      // e.g. the vault was replaced by one with another password
+      await bioCall('disable');
+      $('#lockErr').textContent = 'Password tersimpan tidak cocok lagi. Masukkan master password.';
+    }
+  } catch (e) {
+    if (!e || e.code !== 'CANCELLED') $('#lockErr').textContent = bioError(e);
+  } finally { bioBusy = false; await refreshBio(); }
+}
+$('#bioBtn').onclick = bioUnlock;
+$('#bioToggle').onclick = async () => {
+  await refreshBio();
+  if (bioBusy) return;
+  if (!bioState.enabled && bioState.support !== 'ready') { toast('Daftarkan sidik jari dulu di Pengaturan HP'); return; }
+  bioBusy = true;
+  try {
+    if (bioState.enabled) { await bioCall('disable'); toast('Buka dengan biometrik dimatikan'); }
+    else { await bioCall('enable', { secret: MASTER }); toast('Buka dengan biometrik aktif'); }
+  } catch (e) { if (!e || e.code !== 'CANCELLED') toast(bioError(e)); }
+  finally { bioBusy = false; await refreshBio(); }
+};
 $('#lockBtn').onclick = doLock;
 $('#masterPw').addEventListener('keydown', e => { if (e.key === 'Enter') doLock(); });
 $('#masterPw2').addEventListener('keydown', e => { if (e.key === 'Enter') doLock(); });
@@ -870,7 +938,7 @@ $('#btnLock').onclick = () => {
   Object.keys(LOCAL_SESS).forEach(closeLocalTerminal);
   Object.keys(SFTP_STATE).forEach(closeSftp);
   if (gridMode) exitGridMode();
-  MASTER = null; HOSTS = []; SNIPS = []; selectedId = null;
+  MASTER = null; HOSTS = []; SNIPS = []; selectedId = null; HISTORIES = {};
   $('#masterPw').value = ''; $('#masterPw2').value = '';
   $('#app').classList.add('hidden');
   $('#lock').classList.remove('hidden');
@@ -947,7 +1015,34 @@ async function openLocalTerminal(profile) {
     })
     .catch(e => { term.write('\r\n\x1b[31mGagal: ' + e + '\x1b[0m\r\n'); LOCAL_SESS[id].alive = false; renderTabs(); });
 
-  term.onData(d => invoke('pty_input_local', { sessionId: id, data: ctrlWrap(d) }).catch(() => {}));
+  const sh = profile ? profile.path : 'default';
+  // PowerShell 7 draws its own suggestions from the same history
+  if (!/pwsh(\.exe)?$/i.test(sh))
+    attachSuggest(LOCAL_SESS[id], 'local:' + sh, () => invoke('local_history', { shell: sh }));
+  term.onData(d => sendToSession(id, ctrlWrap(d)).catch(() => {}));
+}
+
+// ── Input and command suggestions ──
+// Everything typed into a session goes through here, so the suggestions
+// always know the current line.
+function sendToSession(id, data) {
+  const s = SESS[id] || LOCAL_SESS[id]; if (!s) return Promise.resolve();
+  if (s.suggest) s.suggest.feed(data);
+  return invoke(id in LOCAL_SESS ? 'pty_input_local' : 'ssh_input', { sessionId: id, data });
+}
+let HISTORIES = {}; // per host or shell, in memory only, dropped on lock
+function attachSuggest(s, key, fetchHistory) {
+  const history = HISTORIES[key] = HISTORIES[key] || new TermSuggest.History();
+  const id = s.div.dataset.id;
+  s.suggest = new TermSuggest.Suggest(s.term, s.div, { history, chips: IS_PHONE_OS, send: t => sendToSession(id, t).catch(() => {}) });
+  if (IS_PHONE_OS) s.suggest.el.addEventListener('pointerdown', keepKeyboardState);
+  if (!history.loaded) fetchHistory().then(l => history.load(l)).catch(e => console.warn('history', e));
+}
+// for buttons used while typing: an open soft keyboard stays open, a closed one stays closed
+function keepKeyboardState(e) {
+  // Android reopens a closed keyboard on any tap while a text field has focus
+  if (IS_PHONE_OS && !document.body.classList.contains('kb-open') && document.activeElement) document.activeElement.blur();
+  if (e.currentTarget.id === 'keybar' || document.body.classList.contains('kb-open')) e.preventDefault();
 }
 
 // ── Terminal clipboard ──
@@ -988,6 +1083,8 @@ function attachTermClipboard(term) {
 
   term.attachCustomKeyEventHandler(e => {
     if (e.type !== 'keydown') return true;
+    const own = [...Object.values(SESS), ...Object.values(LOCAL_SESS)].find(s => s.term === term);
+    if (own && own.suggest && own.suggest.key(e)) return false;
     const k = e.key.toLowerCase();
     const ctrlShift = e.ctrlKey && e.shiftKey && !e.altKey && !e.metaKey;
     if (ctrlShift && k === 'c') { e.preventDefault(); copySel(true); return false; }
@@ -1188,13 +1285,13 @@ function renderSnippets() {
 }
 function resetSnForm() { snEditId = null; $('#snName').value = ''; $('#snCmd').value = ''; $('#snSave').textContent = 'Simpan'; }
 function sendSnippet(sn, run) {
-  const sess = SESS[activeTab] ? ['ssh_input', SESS[activeTab]] : LOCAL_SESS[activeTab] ? ['pty_input_local', LOCAL_SESS[activeTab]] : null;
-  if (!sess || sess[1].alive === false) { $('#snErr').textContent = 'Buka tab terminal aktif dulu.'; return; }
+  const sess = SESS[activeTab] || LOCAL_SESS[activeTab];
+  if (!sess || sess.alive === false) { $('#snErr').textContent = 'Buka tab terminal aktif dulu.'; return; }
   let text = sn.command.replace(/\r?\n/g, '\r');
   if (run) text += '\r';
-  invoke(sess[0], { sessionId: activeTab, data: text }).catch(e => toast(String(e)));
+  sendToSession(activeTab, text).catch(e => toast(String(e)));
   closeSnip(); toast((run ? 'Dijalankan: ' : 'Disisipkan: ') + sn.name);
-  try { sess[1].term.focus(); } catch (_) {}
+  try { sess.term.focus(); } catch (_) {}
 }
 function closeSnip() { $('#snipModal').classList.add('hidden'); }
 $('#btnSnip').onclick = () => { $('#snErr').textContent = ''; resetSnForm(); renderSnippets(); $('#snipModal').classList.remove('hidden'); };
@@ -1793,8 +1890,9 @@ function openSshTerminal(host) {
   term.write(`\x1b[33mConnecting to ${String(host.hostname).replace(/[\x00-\x1f\x7f]/g,'')}...\x1b[0m\r\n`);
 
   invoke('ssh_open', { sessionId:id, host, rows:term.rows, cols:term.cols })
+    .then(() => { if (SESS[id]) attachSuggest(SESS[id], 'ssh:' + [host.user, host.hostname, host.port || 22].join('|'), () => invoke('ssh_history', { sessionId:id })); })
     .catch(e => { term.write('\r\n\x1b[31mGagal: ' + e + '\x1b[0m\r\n'); if (String(e).includes('HOST KEY VERIFICATION FAILED')) toast('Host key berubah! Koneksi ditolak.'); SESS[id].alive = false; renderTabs(); });
-  term.onData(d => invoke('ssh_input', { sessionId:id, data:ctrlWrap(d) }).catch(() => {}));
+  term.onData(d => sendToSession(id, ctrlWrap(d)).catch(() => {}));
 }
 
 function closeSshTerminal(id) {
@@ -2032,11 +2130,7 @@ function updateKeybar() {
   $('#btnHome').classList.toggle('cur', activeTab === 'home');
   setTimeout(() => { const s = activeTermSession(); if (s) try { s.fit.fit(); } catch(_) {} }, 50);
 }
-$('#keybar').addEventListener('pointerdown', e => {
-  e.preventDefault(); // keep an open soft keyboard open
-  // Android reopens a closed keyboard on any tap while a text field has focus
-  if (IS_PHONE_OS && !document.body.classList.contains('kb-open') && document.activeElement) document.activeElement.blur();
-});
+$('#keybar').addEventListener('pointerdown', keepKeyboardState);
 $('#keybar').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   const s = activeTermSession(); if (!s) return;
@@ -2047,7 +2141,7 @@ $('#keybar').addEventListener('click', async e => {
   // full-screen programs (vim, less) switch the arrows to application mode
   if (/^\x1b\[[A-D]$/.test(k) && s.term.modes.applicationCursorKeysMode) k = '\x1bO' + k[2];
   // sent straight to the session: no focus(), which would pop the keyboard up
-  invoke(activeTab in LOCAL_SESS ? 'pty_input_local' : 'ssh_input', { sessionId: activeTab, data: ctrlWrap(k) }).catch(() => {});
+  sendToSession(activeTab, ctrlWrap(k)).catch(() => {});
   s.term.scrollToBottom();
 });
 $('#btnHome').onclick = () => switchTab('home');
@@ -2056,7 +2150,7 @@ $('#btnMore').onclick = () => { $('#moreSheet').classList.toggle('hidden'); $('#
 $('#moreBg').onclick = closeMore;
 $('#moreSheet').addEventListener('click', e => {
   const b = e.target.closest('.more-item'); if (!b) return;
-  closeMore(); document.getElementById(b.dataset.proxy).click();
+  closeMore(); if (b.dataset.proxy) document.getElementById(b.dataset.proxy).click();
 });
 // soft keyboard: keep terminal fitted to the visible viewport
 if (window.visualViewport) {
@@ -2113,7 +2207,7 @@ backObserver.observe($('#tabbar'), { childList: true });
 
 // ── Init ──
 renderTabs();
-initLock();
+initLock().then(bio => { if (bio) bioUnlock(); });
 </script>
 </body>
 </html>
