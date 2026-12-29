@@ -1,0 +1,34 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "termismus-cloud",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-15",
+  "workers_dev": true,
+  "preview_urls": false,
+
+  // Argon2id needs far more than the Free plan's 10 ms of CPU: Workers Paid is required.
+  "limits": { "cpu_ms": 30000 },
+
+  // Same meaning as in the Rust server: 0/false/no/off disables sign-ups.
+  "vars": { "ALLOW_REGISTRATION": "true" },
+
+  // `wrangler deploy` refuses to deploy until this secret exists (min. 32 bytes).
+  "secrets": { "required": ["JWT_SECRET"] },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "termismus-cloud",
+      // Placeholder: replace with the id printed by `wrangler d1 create termismus-cloud`.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "VAULTS", "bucket_name": "termismus-vaults" }],
+
+  // Expired sessions, stale rate-limit rows and unreferenced blobs.
+  "triggers": { "crons": ["*/10 * * * *"] },
+
+  // Our own log lines only; no per-request metadata (URLs, headers).
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
+}
